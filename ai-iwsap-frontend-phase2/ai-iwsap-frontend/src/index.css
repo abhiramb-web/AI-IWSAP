@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/*
+  AI-IWSAP Design Tokens
+  -----------------------
+  Palette: deep navy-slate canvas with a controlled indigo-violet accent.
+  Severity colors (critical/high/medium/low/info) are reserved exclusively
+  for finding-severity indicators and must never be reused as decoration
+  or for the brand accent, so severity always reads unambiguously.
+
+  Type: Space Grotesk for display/headings (technical, structural character),
+  Inter for UI and body text, IBM Plex Mono for scan IDs, hashes, timestamps,
+  and other literal technical data only.
+*/
+@theme {
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  /* Surfaces */
+  --color-canvas: #0E141B;
+  --color-surface: #151D27;
+  --color-surface-raised: #1C2632;
+  --color-surface-hover: #223040;
+  --color-border: #283445;
+  --color-border-strong: #37475C;
+
+  /* Text */
+  --color-ink: #E8ECF1;
+  --color-ink-muted: #9AA7B8;
+  --color-ink-faint: #647085;
+
+  /* Brand accent - indigo/violet, distinct from all severity colors */
+  --color-accent: #6C63D1;
+  --color-accent-strong: #8B7FE8;
+  --color-accent-muted: #3A3568;
+
+  /* Severity semantics - always paired with a text label, never color alone */
+  --color-critical: #E24C5C;
+  --color-critical-muted: #3B1E24;
+  --color-high: #E08A3C;
+  --color-high-muted: #3A2A17;
+  --color-medium: #D9BB3C;
+  --color-medium-muted: #383016;
+  --color-low: #4C8DE0;
+  --color-low-muted: #17263B;
+  --color-info: #7C8AA0;
+  --color-info-muted: #232B36;
+
+  /* Status */
+  --color-success: #3FAE7A;
+  --color-success-muted: #163326;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  border-color: var(--color-border);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 2px;
+}
