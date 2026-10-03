@@ -1,88 +1,37 @@
-// Centralized HTTP client for talking to the Flask backend.
-// No component should ever hard-code the backend URL or call fetch/axios
-// directly — everything goes through this module (or the feature-specific
-// *Api.ts files built on top of it in later phases).
+// Mock API layer. Each function mirrors a future REST endpoint; swap the bodies for fetch() calls later.
+import { ASSESSMENTS, FINDINGS, REPORTS } from '../data/mock';
+import { MODULES } from '../data/modules';
+import type { AiDiagnosis, Assessment, Finding, Report, SecurityModule, StartAssessmentRequest } from '../types';
+import { SEVERITIES } from '../types';
 
-import type { ApiError } from "../types";
+const delay = <T,>(v: T, ms = 120): Promise<T> => new Promise((r) => setTimeout(() => r(v), ms));
+const byDate = (a: Assessment, b: Assessment) => b.date.localeCompare(a.date);
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string | undefined;
+export const getAssessments = (): Promise<Assessment[]> => delay([...ASSESSMENTS].sort(byDate));
+export const getAssessment = (id?: string | null): Promise<Assessment | undefined> =>
+  delay(id ? ASSESSMENTS.find((a) => a.id === id) : [...ASSESSMENTS].sort(byDate)[0]);
+export const getFindings = (assessmentId?: string | null): Promise<Finding[]> =>
+  delay(FINDINGS.filter((f) => !assessmentId || f.assessmentId === assessmentId)
+    .sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity)));
+export const getFinding = (id: string): Promise<Finding | undefined> => delay(FINDINGS.find((f) => f.id === id));
+export const getModules = (): Promise<SecurityModule[]> => delay(MODULES, 0);
+export const getModule = (id: string): Promise<SecurityModule | undefined> => delay(MODULES.find((m) => m.id === id), 0);
+export const getReports = (): Promise<Report[]> => delay([...REPORTS].sort((a, b) => b.date.localeCompare(a.date)));
+export const getReport = (id: string): Promise<Report | undefined> => delay(REPORTS.find((r) => r.id === id));
+export const reportIdFor = (assessmentId: string): string | undefined => REPORTS.find((r) => r.assessmentId === assessmentId)?.id;
 
-if (!API_BASE_URL) {
-  // Fails loudly in dev rather than silently calling the wrong host.
-  console.warn(
-    "VITE_API_BASE_URL is not set. Copy .env.example to .env and set it."
-  );
-}
+// Placeholder: a real backend would create and queue an assessment, returning its id.
+export const startAssessment = (_req: StartAssessmentRequest): Promise<{ id: string }> => delay({ id: 'a1001' });
 
-export class ApiRequestError extends Error {
-  status: number;
-  payload?: ApiError;
-
-  constructor(message: string, status: number, payload?: ApiError) {
-    super(message);
-    this.name = "ApiRequestError";
-    this.status = status;
-    this.payload = payload;
-  }
-}
-
-interface RequestOptions extends RequestInit {
-  authToken?: string | null;
-}
-
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { authToken, headers, ...rest } = options;
-
-  const response = await fetch(`${API_BASE_URL ?? ""}${path}`, {
-    ...rest,
-    headers: {
-      "Content-Type": "application/json",
-      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-      ...headers,
-    },
-  });
-
-  if (!response.ok) {
-    let payload: ApiError | undefined;
-    try {
-      payload = await response.json();
-    } catch {
-      // Backend did not return JSON (e.g. a raw 502) — never surface that
-      // to the UI as a stack trace, just fall back to a generic message.
-    }
-    throw new ApiRequestError(
-      payload?.message ?? `Request failed with status ${response.status}`,
-      response.status,
-      payload
-    );
-  }
-
-  // Some endpoints (e.g. logout) may return no content.
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  return response.json() as Promise<T>;
-}
-
-export const api = {
-  get: <T>(path: string, options?: RequestOptions) =>
-    request<T>(path, { ...options, method: "GET" }),
-
-  post: <T>(path: string, body?: unknown, options?: RequestOptions) =>
-    request<T>(path, {
-      ...options,
-      method: "POST",
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    }),
-
-  put: <T>(path: string, body?: unknown, options?: RequestOptions) =>
-    request<T>(path, {
-      ...options,
-      method: "PUT",
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    }),
-
-  delete: <T>(path: string, options?: RequestOptions) =>
-    request<T>(path, { ...options, method: "DELETE" }),
+export const getDiagnosis = async (assessmentId?: string | null): Promise<AiDiagnosis | undefined> => {
+  const a = await getAssessment(assessmentId);
+  if (!a) return undefined;
+  const fs = await getFindings(a.id);
+  const top = fs.filter((f) => f.severity !== 'info').slice(0, 3);
+  return {
+    assessmentId: a.id, model: 'Qwen 3 via Ollama (mock output)',
+    summary: `The assessment of ${a.target} produced ${fs.length} structured findings (${a.counts.critical} critical, ${a.counts.high} high, ${a.counts.medium} medium). The overall posture is rated ${a.risk.toLowerCase()} risk. The themes below are drawn from evidence collected by the assessment engine; the AI layer only explains and prioritises them.`,
+    keyFindings: top.map((f) => ({ findingId: f.id, title: f.title, severity: f.severity, why: f.impact })),
+    actions: top.map((f) => f.recommendation).concat(['Re-run the assessment after changes to confirm remediation.'])
+  };
 };

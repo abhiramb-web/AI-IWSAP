@@ -1,111 +1,66 @@
-// Core domain types shared across the app.
-// These mirror the data contract the Flask backend is expected to expose.
-// Keep this file in sync with docs/FRONTEND_API_REQUIREMENTS.md.
+export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
+export const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low', 'info'];
+export type ModuleId = 'headers' | 'tls' | 'cookies' | 'methods' | 'dns' | 'tech' | 'robots' | 'sitemap';
 
-export type SeverityLevel = "critical" | "high" | "medium" | "low" | "informational";
+export interface User { name: string; email: string }
 
-export type RiskLevel = "critical" | "high" | "moderate" | "low" | "minimal";
-
-export type ScanStatus =
-  | "queued"
-  | "running"
-  | "completed"
-  | "failed"
-  | "cancelled";
-
-export type FindingStatus = "open" | "resolved" | "accepted_risk" | "false_positive";
-
-export type AssessmentCategory =
-  | "http_security_headers"
-  | "ssl_tls"
-  | "cookie_security"
-  | "http_methods"
-  | "dns"
-  | "technology_detection"
-  | "robots_txt"
-  | "sitemap_xml";
-
-export interface User {
-  user_id: string;
+export interface SecurityModule {
+  id: ModuleId;
   name: string;
-  email: string;
-  organization?: string;
-  created_at: string;
+  summary: string;
+  purpose: string;
+  checks: string[];
+  evidence: string[];
+  possibleFindings: string[];
+  relevance: string;
+  remediation: string;
 }
 
-export interface Scan {
-  scan_id: string;
-  target_url: string;
-  status: ScanStatus;
-  progress?: number;
-  current_stage?: string;
-  security_score?: number;
-  risk_level?: RiskLevel;
-  total_findings?: number;
-  critical_count?: number;
-  high_count?: number;
-  medium_count?: number;
-  low_count?: number;
-  informational_count?: number;
-  started_at?: string;
-  completed_at?: string;
-  requested_by?: string;
-}
-
+export type FindingStatus = 'open' | 'informational' | 'resolved';
 export interface Finding {
-  finding_id: string;
-  scan_id: string;
-  name: string;
-  category: AssessmentCategory;
-  severity: SeverityLevel;
+  id: string;
+  key: string; // stable identifier of the issue type, used to compare assessments
+  assessmentId: string;
+  title: string;
+  severity: Severity;
   status: FindingStatus;
+  moduleId: ModuleId;
   description: string;
   evidence: string;
-  security_impact?: string;
+  impact: string;
   recommendation: string;
-  owasp_category?: string;
+  technical: string[];
+}
+
+export type RiskLevel = 'Critical' | 'High' | 'Medium' | 'Low';
+export type AssessmentStatus = 'completed' | 'running' | 'failed';
+export interface Assessment {
+  id: string;
+  target: string;
+  date: string; // ISO
+  score: number; // project-defined security score (0-100)
+  risk: RiskLevel;
+  status: AssessmentStatus;
+  counts: Record<Severity, number>;
+  moduleIds: ModuleId[];
+}
+
+export interface Report {
+  id: string;
+  assessmentId: string;
+  target: string;
+  date: string;
+  score: number;
+  findingCount: number;
+  status: 'ready' | 'draft';
 }
 
 export interface AiDiagnosis {
-  scan_id: string;
-  executive_summary: string;
-  overall_diagnosis: string;
-  risk_interpretation: string;
-  priority_findings: string[];
-  security_impact_summary: string;
-  recommended_actions: string[];
-  generated_at: string;
-  model_name?: string;
+  assessmentId: string;
+  model: string;
+  summary: string;
+  keyFindings: { findingId: string; title: string; severity: Severity; why: string }[];
+  actions: string[];
 }
 
-export interface ScanComparison {
-  previous_scan_id: string;
-  current_scan_id: string;
-  previous_score: number;
-  current_score: number;
-  score_difference: number;
-  new_findings: Finding[];
-  resolved_findings: Finding[];
-  persistent_findings: Finding[];
-}
-
-export interface AssistantMessage {
-  role: "user" | "assistant";
-  content: string;
-  timestamp: string;
-}
-
-export interface ApiError {
-  error: string;
-  message: string;
-  status: number;
-}
-
-// Generic wrapper used by the API layer so components can render
-// loading / success / empty / error states consistently.
-export type RequestState<T> =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "success"; data: T }
-  | { status: "empty" }
-  | { status: "error"; error: string };
+export interface StartAssessmentRequest { target: string; modules: ModuleId[] }
