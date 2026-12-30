@@ -1,5 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import { AppLayout } from "./components/layout/AppLayout";
+import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -16,9 +17,12 @@ import { SecurityReportPage } from "./pages/SecurityReportPage";
 import { AiAssistantPage } from "./pages/AiAssistantPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { ContactPage } from "./pages/ContactPage";
+import { AdminRoute } from "./components/auth/AdminRoute";
+import { AdminDashboardPage } from "./pages/AdminDashboardPage";
+import { AdminUsersPage } from "./pages/AdminUsersPage";
+import { AdminAssessmentsPage } from "./pages/AdminAssessmentsPage";
 
-// Routing only - no page content lives in this file. Public routes render
-// standalone; everything else renders inside AppLayout (sidebar + navbar).
 function App() {
   return (
     <Routes>
@@ -27,22 +31,71 @@ function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
-      {/* Authenticated app shell */}
-      <Route element={<AppLayout />}>
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/scan/new" element={<NewScanPage />} />
-        <Route path="/scan/:scanId/progress" element={<ScanProgressPage />} />
-        <Route path="/scan/:scanId/results" element={<ScanResultsPage />} />
-        <Route
-          path="/scan/:scanId/findings/:findingId"
-          element={<FindingDetailsPage />}
-        />
-        <Route path="/scan/:scanId/diagnosis" element={<AiDiagnosisPage />} />
-        <Route path="/history" element={<ScanHistoryPage />} />
-        <Route path="/comparison" element={<ScanComparisonPage />} />
-        <Route path="/reports/:scanId" element={<SecurityReportPage />} />
-        <Route path="/assistant" element={<AiAssistantPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
+      {/* Protected application routes */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+
+          {/* Website assessment */}
+          <Route path="/scan/new" element={<NewScanPage />} />
+          <Route
+            path="/scan/:scanId/progress"
+            element={<ScanProgressPage />}
+          />
+          <Route
+            path="/scan/:scanId/results"
+            element={<ScanResultsPage />}
+          />
+          <Route
+            path="/scan/:scanId/findings/:findingId"
+            element={<FindingDetailsPage />}
+          />
+
+          {/* Legacy AI Diagnosis - temporarily retained */}
+          <Route
+            path="/scan/:scanId/diagnosis"
+            element={<AiDiagnosisPage />}
+          />
+
+          {/* New AI Security Analyst */}
+          <Route
+            path="/ai-analyst"
+            element={<AiAssistantPage />}
+          />
+          <Route
+            path="/scan/:scanId/analyst"
+            element={<AiAssistantPage />}
+          />
+
+          {/* History and comparison */}
+          <Route path="/history" element={<ScanHistoryPage />} />
+          <Route path="/comparison" element={<ScanComparisonPage />} />
+
+          {/* PDF reporting */}
+          <Route
+            path="/reports/:scanId"
+            element={<SecurityReportPage />}
+          />
+
+          {/* Legacy AI Assistant - temporarily retained */}
+          <Route path="/assistant" element={<AiAssistantPage />} />
+
+          {/* Support */}
+          <Route path="/contact" element={<ContactPage />} />
+
+          {/* Settings */}
+          <Route path="/settings" element={<SettingsPage />} />
+
+                    {/* Administrator-only routes */}
+          <Route element={<AdminRoute />}>
+            <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+            <Route
+              path="/admin/assessments"
+              element={<AdminAssessmentsPage />}
+            />
+          </Route>
+        </Route>
       </Route>
 
       {/* Fallback */}

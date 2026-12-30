@@ -1,19 +1,39 @@
 // Core domain types shared across the app.
-// These mirror the data contract the Flask backend is expected to expose.
+// These describe the API contract exposed by the FastAPI backend.
 // Keep this file in sync with docs/FRONTEND_API_REQUIREMENTS.md.
 
-export type SeverityLevel = "critical" | "high" | "medium" | "low" | "informational";
+export type SeverityLevel =
+  | "critical"
+  | "high"
+  | "medium"
+  | "low"
+  | "informational";
 
-export type RiskLevel = "critical" | "high" | "moderate" | "low" | "minimal";
+export type RiskLevel =
+  | "critical"
+  | "high"
+  | "moderate"
+  | "low"
+  | "minimal";
 
 export type ScanStatus =
   | "queued"
   | "running"
   | "completed"
+  | "partial"
   | "failed"
   | "cancelled";
 
-export type FindingStatus = "open" | "resolved" | "accepted_risk" | "false_positive";
+export type ScoreStatus =
+  | "available"
+  | "incomplete_assessment"
+  | "unavailable";
+
+export type FindingStatus =
+  | "open"
+  | "resolved"
+  | "accepted_risk"
+  | "false_positive";
 
 export type AssessmentCategory =
   | "http_security_headers"
@@ -39,8 +59,9 @@ export interface Scan {
   status: ScanStatus;
   progress?: number;
   current_stage?: string;
-  security_score?: number;
-  risk_level?: RiskLevel;
+  score_status?: ScoreStatus;
+  security_score?: number | null;
+  risk_level?: RiskLevel | null;
   total_findings?: number;
   critical_count?: number;
   high_count?: number;
